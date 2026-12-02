@@ -42,9 +42,23 @@ def _numeric_features(df: pd.DataFrame, exclude: list[str]) -> list[str]:
 def _prepare(df: pd.DataFrame, target: str, features: list[str] | None):
     if target not in df.columns:
         raise MLError(f"Target column {target!r} not found.")
-    feats = features or _numeric_features(df, exclude=[target])
-    feats = [f for f in feats if f in df.columns and f != target]
+    requested = features or _numeric_features(df, exclude=[target])
+    # Keep only numeric feature columns, even when the caller named them
+    # explicitly — a text column (e.g. a category) would otherwise crash the
+    # float conversion. Report the dropped columns so the answer can explain it.
+    feats = [
+        f
+        for f in requested
+        if f in df.columns and f != target and pd.api.types.is_numeric_dtype(df[f])
+    ]
     if not feats:
+        dropped = [f for f in requested if f in df.columns and f != target]
+        if dropped:
+            raise MLError(
+                "No usable numeric feature columns: "
+                f"{', '.join(dropped)} are not numeric. "
+                "Pick numeric columns, or ask for a different kind of analysis."
+            )
         raise MLError("No usable numeric feature columns.")
     data = df[[*feats, target]].dropna()
     if len(data) < 10:
@@ -208,6 +222,8 @@ def anomaly_detection(df: pd.DataFrame, features: list[str] | None = None) -> To
 def forecast(df: pd.DataFrame, time_col: str, value_col: str, horizon: int = 5) -> ToolResult:
     if time_col not in df.columns or value_col not in df.columns:
         raise MLError("Unknown time or value column.")
+    if not pd.api.types.is_numeric_dtype(df[value_col]):
+        raise MLError(f"Forecast value column {value_col!r} must be numeric.")
     data = df[[time_col, value_col]].dropna().sort_values(time_col).reset_index(drop=True)
     if len(data) < 12:
         raise MLError("Need at least 12 chronological points to forecast.")

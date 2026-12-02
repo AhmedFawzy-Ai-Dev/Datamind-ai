@@ -35,4 +35,9 @@ def run_ml_agent(
             raise MLError(f"Unknown ML task {c.task!r}")
     except MLError as exc:
         return None, sel.usage, str(exc)
+    except ValueError as exc:
+        # Data-shape errors from the numeric tools (e.g. a non-numeric column
+        # reaching a float conversion) are a bad-request condition, not a
+        # provider outage — surface a clear message instead of crashing.
+        return None, sel.usage, f"Could not run this analysis on the data: {exc}"
     return result, sel.usage, ""
