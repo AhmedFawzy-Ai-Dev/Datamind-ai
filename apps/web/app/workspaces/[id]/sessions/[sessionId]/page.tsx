@@ -63,7 +63,13 @@ function AnswerCard({ a }: { a: ChatResponse }) {
         </details>
       )}
       {a.columns.length > 0 && <Chart columns={a.columns} rows={a.rows} />}
-      {a.columns.length > 0 && <DataTable columns={a.columns} rows={a.rows} />}
+      {a.columns.length > 0 && (
+        <DataTable
+          columns={a.columns}
+          rows={a.rows}
+          filename={`datamind-${a.run_id || "results"}.csv`}
+        />
+      )}
     </Card>
   );
 }
