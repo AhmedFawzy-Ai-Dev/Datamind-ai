@@ -1,4 +1,4 @@
-import { clearTokens, getAccessToken } from "@/lib/auth";
+import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "@/lib/auth";
 import type {
   AuthResponse,
   ChatResponse,
@@ -20,6 +20,35 @@ export class ApiError extends Error {
   }
 }
 
+// Dedupe concurrent refreshes: all 401s in flight share one refresh call.
+let refreshInFlight: Promise<string | null> | null = null;
+
+/** Exchange the stored refresh token for a new access token. Returns the new
+ *  access token, or null if there is none / it failed (caller then clears). */
+async function refreshAccessToken(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+  const refresh = getRefreshToken();
+  if (!refresh) return null;
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/v1/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refresh }),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { access_token: string; refresh_token?: string | null };
+      setTokens(data.access_token, data.refresh_token ?? refresh);
+      return data.access_token;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
 async function request<T>(
   path: string,
   { method = "GET", body, auth = true, isForm = false }: {
@@ -29,17 +58,24 @@ async function request<T>(
     isForm?: boolean;
   } = {}
 ): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (!isForm) headers["Content-Type"] = "application/json";
-  if (auth) {
-    const token = getAccessToken();
+  const send = (token: string | null) => {
+    const headers: Record<string, string> = {};
+    if (!isForm) headers["Content-Type"] = "application/json";
     if (token) headers["Authorization"] = `Bearer ${token}`;
+    return fetch(`${API_URL}/api/v1${path}`, {
+      method,
+      headers,
+      body: isForm ? (body as FormData) : body ? JSON.stringify(body) : undefined,
+    });
+  };
+
+  let res = await send(auth ? getAccessToken() : null);
+  // Access token likely expired: refresh once and retry before giving up.
+  if (res.status === 401 && auth) {
+    const fresh = await refreshAccessToken();
+    if (fresh) res = await send(fresh);
+    else clearTokens();
   }
-  const res = await fetch(`${API_URL}/api/v1${path}`, {
-    method,
-    headers,
-    body: isForm ? (body as FormData) : body ? JSON.stringify(body) : undefined,
-  });
   if (res.status === 401 && auth) clearTokens();
   if (!res.ok) {
     let detail = res.statusText;
@@ -111,15 +147,25 @@ export async function streamChat(
   question: string,
   onEvent: (e: SSEEvent) => void
 ): Promise<void> {
-  const token = getAccessToken();
-  const res = await fetch(`${API_URL}/api/v1/workspaces/${ws}/sessions/${sid}/chat/stream`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({ question }),
-  });
+  const url = `${API_URL}/api/v1/workspaces/${ws}/sessions/${sid}/chat/stream`;
+  const send = (token: string | null) =>
+    fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ question }),
+    });
+
+  let res = await send(getAccessToken());
+  // Access token likely expired: refresh once and retry before failing.
+  if (res.status === 401) {
+    const fresh = await refreshAccessToken();
+    if (fresh) res = await send(fresh);
+    else clearTokens();
+  }
+  if (res.status === 401) clearTokens();
   if (!res.ok || !res.body) throw new ApiError(res.status, "Failed to start stream");
 
   const reader = res.body.getReader();
