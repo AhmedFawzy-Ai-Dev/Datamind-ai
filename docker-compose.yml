@@ -1,0 +1,71 @@
+# DataMind AI — full local stack.
+#   docker compose up --build
+# The API boots with LLM_PROVIDER=mock so it runs with no keys. For real
+# analysis set LLM_PROVIDER=google, LLM_MODEL, GOOGLE_API_KEY, EMBEDDING_PROVIDER
+# in a .env file beside this compose file (compose reads it for interpolation).
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: datamind
+      POSTGRES_PASSWORD: datamind
+      POSTGRES_DB: datamind
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U datamind -d datamind"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    volumes:
+      - qdrantdata:/qdrant/storage
+    ports:
+      - "6333:6333"
+
+  api:
+    build:
+      context: ./apps/api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg://datamind:datamind@postgres:5432/datamind
+      QDRANT_URL: http://qdrant:6333
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+      LOCAL_STORAGE_DIR: /data/storage
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-min-32-bytes-xxxxx}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_MODEL: ${LLM_MODEL:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-mock}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+    volumes:
+      - apistorage:/data/storage
+    ports:
+      - "8000:8000"
+
+  web:
+    build:
+      context: ./apps/web
+    depends_on:
+      - api
+    # NEXT_PUBLIC_API_URL defaults to http://localhost:8000 (the published API port),
+    # which the browser on the host reaches directly.
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
+  qdrantdata:
+  apistorage:

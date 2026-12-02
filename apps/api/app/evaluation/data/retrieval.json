@@ -1,0 +1,26 @@
+{
+  "category": "retrieval",
+  "k": 2,
+  "corpus": [
+    {"doc_id": "refund", "text": "Our refund policy allows customers to return items within 30 days of purchase for a full refund."},
+    {"doc_id": "shipping", "text": "Standard shipping takes 5 business days. Express shipping arrives in 2 business days."},
+    {"doc_id": "warranty", "text": "All electronics include a 12 month manufacturer warranty covering hardware defects."},
+    {"doc_id": "privacy", "text": "We store customer data securely and never sell personal information to third parties."},
+    {"doc_id": "loyalty", "text": "Members of the loyalty program earn points on every purchase and unlock tier discounts."},
+    {"doc_id": "support", "text": "Customer support is available by email and live chat during business hours."},
+    {"doc_id": "pricing", "text": "Enterprise pricing is tiered by seat count with annual billing discounts available."},
+    {"doc_id": "returns", "text": "To return an item, request a return label from your account and ship it back within the refund window."}
+  ],
+  "queries": [
+    {"id": "q-refund", "query": "how many days do I have for a refund on a purchase", "relevant": ["refund"]},
+    {"id": "q-shipping", "query": "how long does standard shipping take in business days", "relevant": ["shipping"]},
+    {"id": "q-warranty", "query": "what warranty covers electronics hardware defects", "relevant": ["warranty"]},
+    {"id": "q-privacy", "query": "do you sell my personal customer data to third parties", "relevant": ["privacy"]},
+    {"id": "q-loyalty", "query": "how do loyalty program members earn points and discounts", "relevant": ["loyalty"]},
+    {"id": "q-support", "query": "how can I contact customer support by chat or email", "relevant": ["support"]},
+    {"id": "q-pricing", "query": "what is enterprise pricing per seat with annual billing", "relevant": ["pricing"]},
+    {"id": "q-return-how", "query": "how do I return an item and get a return label", "relevant": ["returns", "refund"]},
+    {"id": "q-express", "query": "express shipping arrival time in business days", "relevant": ["shipping"]},
+    {"id": "q-data-security", "query": "how is customer data stored securely", "relevant": ["privacy"]}
+  ]
+}

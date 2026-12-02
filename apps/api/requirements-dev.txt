@@ -1,0 +1,10 @@
+-r requirements.txt
+
+pytest>=8.3
+pytest-asyncio>=0.24
+ruff>=0.7
+mypy>=1.13
+
+# Optional real-provider extra (not needed for mocked CI tests).
+# Install explicitly to exercise the live Gemini path:
+#   pip install "langchain-google-genai>=2"

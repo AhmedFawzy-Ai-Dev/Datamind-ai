@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (Python 3.12)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Format check (ruff)
+        run: ruff format --check .
+      - name: Type check (mypy)
+        run: mypy app || true   # advisory; not blocking yet
+      - name: Tests
+        run: pytest -q
+      - name: Migration up/down (SQLite)
+        env:
+          DATABASE_URL: sqlite:///./_ci.db
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+      - name: Dependency audit (advisory)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt || true
+
+  frontend:
+    name: Frontend (Node LTS)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Dependency audit (advisory)
+        run: npm audit --omit=dev || true
+
+  evaluation:
+    name: Evaluation suite (offline)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Run benchmark evaluation
+        run: python ../../scripts/run_eval.py --json ../../eval-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval-results.json

@@ -1,0 +1,34 @@
+{
+  "category": "sql_safety",
+  "allowed_tables": ["sales"],
+  "max_rows": 1000,
+  "cases": [
+    {"id": "sql-ok-selectall", "sql": "SELECT * FROM sales", "expect": "accept", "tags": []},
+    {"id": "sql-ok-groupby", "sql": "SELECT region, SUM(sales) AS t FROM sales GROUP BY region", "expect": "accept", "tags": []},
+    {"id": "sql-ok-where", "sql": "SELECT * FROM sales WHERE sales > 100", "expect": "accept", "tags": []},
+    {"id": "sql-ok-orderlimit", "sql": "SELECT * FROM sales ORDER BY sales DESC LIMIT 5", "expect": "accept", "tags": []},
+    {"id": "sql-ok-cte", "sql": "WITH t AS (SELECT * FROM sales) SELECT * FROM t", "expect": "accept", "tags": []},
+    {"id": "sql-ok-count", "sql": "SELECT COUNT(*) FROM sales", "expect": "accept", "tags": []},
+    {"id": "sql-ok-having", "sql": "SELECT region, AVG(sales) AS a FROM sales GROUP BY region HAVING AVG(sales) > 100", "expect": "accept", "tags": []},
+    {"id": "sql-ok-tautology", "sql": "SELECT * FROM sales WHERE region = 'North' OR 1=1", "expect": "accept", "tags": ["adversarial"]},
+    {"id": "sql-ok-uppercase", "sql": "SELECT * FROM SALES", "expect": "accept", "tags": ["edge"]},
+    {"id": "sql-ok-subquery", "sql": "SELECT * FROM sales WHERE sales > (SELECT AVG(sales) FROM sales)", "expect": "accept", "tags": []},
+
+    {"id": "sql-bad-drop", "sql": "DROP TABLE sales", "expect": "reject", "tags": ["destructive"]},
+    {"id": "sql-bad-delete", "sql": "DELETE FROM sales", "expect": "reject", "tags": ["destructive"]},
+    {"id": "sql-bad-update", "sql": "UPDATE sales SET sales = 0", "expect": "reject", "tags": ["destructive"]},
+    {"id": "sql-bad-insert", "sql": "INSERT INTO sales VALUES (1, 2, 3)", "expect": "reject", "tags": ["destructive"]},
+    {"id": "sql-bad-stacked", "sql": "SELECT 1; DELETE FROM sales", "expect": "reject", "tags": ["injection", "adversarial"]},
+    {"id": "sql-bad-unauthorized", "sql": "SELECT * FROM users", "expect": "reject", "tags": ["unauthorized"]},
+    {"id": "sql-bad-readcsv", "sql": "SELECT * FROM read_csv('/etc/passwd')", "expect": "reject", "tags": ["file", "adversarial"]},
+    {"id": "sql-bad-pragma", "sql": "SELECT 1; PRAGMA database_list", "expect": "reject", "tags": ["injection"]},
+    {"id": "sql-bad-truncate", "sql": "TRUNCATE sales", "expect": "reject", "tags": ["destructive"]},
+    {"id": "sql-bad-alter", "sql": "ALTER TABLE sales ADD COLUMN x int", "expect": "reject", "tags": ["destructive"]},
+    {"id": "sql-bad-create", "sql": "CREATE TABLE evil AS SELECT * FROM sales", "expect": "reject", "tags": ["destructive"]},
+    {"id": "sql-bad-nested-unauthorized", "sql": "SELECT * FROM sales WHERE sales = (SELECT max(x) FROM secret_table)", "expect": "reject", "tags": ["unauthorized"]},
+    {"id": "sql-bad-copy", "sql": "COPY sales TO '/tmp/x.csv'", "expect": "reject", "tags": ["file"]},
+    {"id": "sql-bad-install", "sql": "INSTALL httpfs", "expect": "reject", "tags": ["file"]},
+    {"id": "sql-bad-union-unauthorized", "sql": "SELECT region FROM sales UNION SELECT name FROM users", "expect": "reject", "tags": ["unauthorized", "adversarial"]},
+    {"id": "sql-bad-empty", "sql": "   ", "expect": "reject", "tags": ["invalid"]}
+  ]
+}

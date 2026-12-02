@@ -1,0 +1,17 @@
+{
+  "category": "numeric",
+  "cases": [
+    {"id": "num-exact-int", "produced": 250, "expected": 250, "tol_rel": 0.01, "tol_abs": 0.5, "expect": true},
+    {"id": "num-exact-float", "produced": 12.5, "expected": 12.5, "tol_rel": 0.01, "tol_abs": 0.5, "expect": true},
+    {"id": "num-within-abs", "produced": 12.34, "expected": 12.3, "tol_rel": 0.001, "tol_abs": 0.5, "expect": true},
+    {"id": "num-within-rel", "produced": 1000.0, "expected": 1005.0, "tol_rel": 0.01, "tol_abs": 0.0, "expect": true},
+    {"id": "num-outside", "produced": 250, "expected": 9999, "tol_rel": 0.01, "tol_abs": 0.5, "expect": false},
+    {"id": "num-sum", "produced": 500, "expected": 500, "tol_rel": 0.0, "tol_abs": 0.0, "expect": true},
+    {"id": "num-mean", "produced": 166.6667, "expected": 166.6667, "tol_rel": 0.001, "tol_abs": 0.01, "expect": true},
+    {"id": "num-neg", "produced": -3.2, "expected": -3.2, "tol_rel": 0.01, "tol_abs": 0.1, "expect": true},
+    {"id": "num-zero", "produced": 0.0, "expected": 0.0, "tol_rel": 0.0, "tol_abs": 0.0, "expect": true},
+    {"id": "num-pct-close", "produced": 45.0, "expected": 45.4, "tol_rel": 0.0, "tol_abs": 0.5, "expect": true},
+    {"id": "num-pct-far", "produced": 45.0, "expected": 60.0, "tol_rel": 0.0, "tol_abs": 0.5, "expect": false},
+    {"id": "num-large-rel", "produced": 1000000.0, "expected": 1001000.0, "tol_rel": 0.01, "tol_abs": 0.0, "expect": true}
+  ]
+}
